@@ -1,0 +1,94 @@
+<main class="page-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Contoso home">
+      <span class="brand-mark" aria-hidden="true">C</span>
+      <span>contoso</span>
+    </a>
+    <span class="topbar-label">Identity demo</span>
+  </header>
+
+  <section class="login-layout" aria-labelledby="page-title">
+    <div class="intro">
+      <span class="eyebrow"><span class="status-dot"></span> MICROSOFT ENTRA ID</span>
+      <h1 id="page-title">One account.<br />Secure API access.</h1>
+      <p class="intro-copy">
+        Sign in with your work or school account to get delegated access to your .NET API.
+      </p>
+      <div class="trust-note">
+        <span class="shield-icon" aria-hidden="true">✓</span>
+        <span>Secure sign-in powered by Microsoft identity platform</span>
+      </div>
+    </div>
+
+    <section class="auth-card" aria-label="Sign in">
+      <div class="card-heading">
+        <div class="microsoft-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <p>MICROSOFT ACCOUNT</p>
+      </div>
+
+      @if (isSignedIn()) {
+        <div class="signed-in-state">
+          <div class="avatar" aria-hidden="true">
+            {{ (account()?.name ?? account()?.username ?? 'U').charAt(0).toUpperCase() }}
+          </div>
+          <h2>You're signed in</h2>
+          <p class="account-name">{{ account()?.name }}</p>
+          <p class="account-email">{{ account()?.username }}</p>
+
+          <div class="profile-status">
+            <span class="status-dot"></span>
+            @if (customApiAuthorized()) { API access token acquired } @else { Signed-in session restored }
+          </div>
+
+          <button class="button button-secondary api-button" type="button" [disabled]="busy()" (click)="authorizeCustomApi()">
+            @if (busy()) { Authorizing… } @else { Get API access token }
+          </button>
+          @if (accessToken()) {
+            <button class="button button-secondary copy-button" type="button" [disabled]="busy()" (click)="copyAccessToken()">
+              @if (copied()) { Copied } @else { Copy access token }
+            </button>
+            <p class="token-warning">
+              Treat this token like a password. Anyone with it may access your API until it expires.
+            </p>
+          }
+          <button class="text-button" type="button" [disabled]="busy()" (click)="signOut()">
+            Sign out
+          </button>
+        </div>
+      } @else {
+        <div class="welcome-state">
+          <h2>Welcome back</h2>
+          <p>Use your organization account to continue.</p>
+
+          @if (error()) {
+            <div class="error-message" role="alert">{{ error() }}</div>
+          }
+
+          <button class="button button-primary" type="button" [disabled]="busy()" (click)="signIn()">
+            @if (busy()) {
+              <span class="spinner" aria-hidden="true"></span>
+              Connecting…
+            } @else {
+              <span>Sign in with Microsoft</span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            }
+          </button>
+          <p class="privacy-copy">Your credentials are handled by Microsoft and are never shared with this app.</p>
+        </div>
+      }
+
+      @if (isSignedIn() && (error() || inactivityLogoutError())) {
+        <div class="error-message signed-in-error" role="alert">
+          {{ error() ?? inactivityLogoutError() }}
+        </div>
+      }
+    </section>
+  </section>
+
+  <footer class="page-footer">
+    <span>Protected by Microsoft identity platform</span>
+    <span>Single-page application · MSAL</span>
+  </footer>
+</main>
