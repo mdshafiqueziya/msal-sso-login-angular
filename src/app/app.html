@@ -79,8 +79,10 @@
         </div>
       }
 
-      @if (isSignedIn() && error()) {
-        <div class="error-message signed-in-error" role="alert">{{ error() }}</div>
+      @if (isSignedIn() && (error() || inactivityLogoutError())) {
+        <div class="error-message signed-in-error" role="alert">
+          {{ error() ?? inactivityLogoutError() }}
+        </div>
       }
     </section>
   </section>

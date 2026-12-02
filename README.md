@@ -9,6 +9,7 @@ A standalone Angular single-page application (SPA) that signs users in with Micr
 - Acquires the API access token silently when possible and uses a popup if user interaction is required.
 - Shows the signed-in account and provides a **Copy access token** button after token acquisition.
 - Clears the in-memory token when signing out. MSAL stores authentication cache data in `sessionStorage`.
+- Automatically signs out after 10 minutes without browser activity while signed in.
 
 The app does not include a .NET API implementation or call an API endpoint itself. The copied token can be sent to your API as a bearer token.
 
@@ -36,7 +37,7 @@ The app does not include a .NET API implementation or call an API endpoint itsel
    api://<API-application-client-id>
    ```
 
-3. Add a delegated scope for your API. Configure Angulaca52da45r with its full scope value:
+3. Add a delegated scope for your API. Configure Angular with its full scope value:
 
    ```text
    <API-application-id-uri>/<scope-name>
@@ -64,6 +65,7 @@ export const environment = {
 - `clientId`: the SPA application's client ID.
 - `authority`: the tenant-specific Microsoft Entra authority.
 - `customApiScope`: the API's full delegated scope (Application ID URI plus scope name).
+- `inactivityTimeoutMs`: idle duration before automatic sign-out; the default is 10 minutes.
 
 [`src/app/auth/auth-config.ts`](./src/app/auth/auth-config.ts) passes those environment values to MSAL and uses the configured API scope for token requests. The redirect and post-logout redirect URIs default to `window.location.origin`.
 

@@ -5,16 +5,22 @@ import {
   InteractionRequiredAuthError,
   PublicClientApplication,
 } from '@azure/msal-browser';
+import { fromEvent, merge, Subscription } from 'rxjs';
 import { customApiScopes, msalConfig } from './auth-config';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class MsalAuthService {
   private readonly msal = new PublicClientApplication(msalConfig);
   readonly account = signal<AccountInfo | null>(null);
   readonly customApiAuthorized = signal(false);
+  readonly inactivityLogoutError = signal<string | null>(null);
+  private activitySubscription: Subscription | null = null;
+  private inactivityTimer: ReturnType<typeof setTimeout> | null = null;
 
   async initialize(): Promise<void> {
     await this.msal.initialize();
+    this.startActivityTracking();
     const result = await this.msal.handleRedirectPromise();
     const account =
       result?.account ??
@@ -25,6 +31,7 @@ export class MsalAuthService {
     if (account) {
       this.msal.setActiveAccount(account);
       this.account.set(account);
+      this.resetInactivityTimer();
     }
   }
 
@@ -47,12 +54,18 @@ export class MsalAuthService {
   }
 
   async signOut(): Promise<void> {
-    await this.msal.logoutPopup({
-      account: this.account() ?? undefined,
-      postLogoutRedirectUri: window.location.origin,
-    });
-    this.account.set(null);
-    this.customApiAuthorized.set(false);
+    this.stopInactivityTimer();
+    try {
+      await this.msal.logoutPopup({
+        account: this.account() ?? undefined,
+        postLogoutRedirectUri: window.location.origin,
+      });
+      this.account.set(null);
+      this.customApiAuthorized.set(false);
+    } catch (error: unknown) {
+      this.resetInactivityTimer();
+      throw error;
+    }
   }
 
   private async acquireToken(account: AccountInfo): Promise<AuthenticationResult> {
@@ -74,5 +87,69 @@ export class MsalAuthService {
 
     this.msal.setActiveAccount(result.account);
     this.account.set(result.account);
+    this.resetInactivityTimer();
+  }
+
+  private startActivityTracking(): void {
+    if (this.activitySubscription) {
+      return;
+    }
+
+    this.activitySubscription = merge(
+      fromEvent(document, 'pointerdown'),
+      fromEvent(document, 'pointermove'),
+      fromEvent(document, 'keydown'),
+      fromEvent(document, 'wheel'),
+      fromEvent(document, 'touchstart'),
+    ).subscribe(() => this.resetInactivityTimer());
+  }
+
+  private resetInactivityTimer(): void {
+    if (!this.account()) {
+      return;
+    }
+
+    this.inactivityLogoutError.set(null);
+    this.scheduleInactivityTimer();
+  }
+
+  private scheduleInactivityTimer(): void {
+    if (this.inactivityTimer !== null) {
+      clearTimeout(this.inactivityTimer);
+    }
+    this.inactivityTimer = setTimeout(
+      () => void this.logoutAfterInactivity(),
+      environment.msal.inactivityTimeoutMs,
+    );
+  }
+
+  private async logoutAfterInactivity(): Promise<void> {
+    this.inactivityTimer = null;
+    const account = this.account();
+
+    if (!account) {
+      return;
+    }
+
+    try {
+      await this.msal.logoutRedirect({
+        account,
+        postLogoutRedirectUri: window.location.origin,
+      });
+      this.account.set(null);
+      this.customApiAuthorized.set(false);
+    } catch (error: unknown) {
+      this.inactivityLogoutError.set(
+        error instanceof Error ? error.message : 'Automatic sign-out failed.',
+      );
+      this.scheduleInactivityTimer();
+    }
+  }
+
+  private stopInactivityTimer(): void {
+    if (this.inactivityTimer !== null) {
+      clearTimeout(this.inactivityTimer);
+      this.inactivityTimer = null;
+    }
   }
 }

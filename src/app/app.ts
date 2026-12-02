@@ -10,6 +10,7 @@ export class App {
   private readonly auth = inject(MsalAuthService);
   protected readonly account = this.auth.account;
   protected readonly customApiAuthorized = this.auth.customApiAuthorized;
+  protected readonly inactivityLogoutError = this.auth.inactivityLogoutError;
   protected readonly isSignedIn = computed(() => this.account() !== null);
   protected readonly accessToken = signal<string | null>(null);
   protected readonly busy = signal(false);
