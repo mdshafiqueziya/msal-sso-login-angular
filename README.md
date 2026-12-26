@@ -89,6 +89,18 @@ npm test -- --watch=false
 npm run build
 ```
 
+## SonarCloud analysis
+
+The [SonarCloud GitHub Actions workflow](./.github/workflows/sonar.yml) runs on pushes and pull requests. It installs dependencies, builds the Angular app, runs unit tests, and then scans the source. The scan configuration is in [`sonar-project.properties`](./sonar-project.properties).
+
+To enable analysis for this repository:
+
+1. Create/import the project in SonarCloud and create a SonarCloud token.
+2. Add the token as a repository **Actions secret** named `SONAR_TOKEN`.
+3. Add repository **Actions variables** named `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` with the values shown in SonarCloud's project configuration.
+
+The workflow uses SonarCloud at `https://sonarcloud.io`. Do not put the token in the workflow, source code, or repository variables.
+
 ## Use the token with a .NET API
 
 The Angular service exposes `getCustomApiAccessToken()` for application code. It returns an access token for the configured custom API scope:
