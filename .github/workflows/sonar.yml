@@ -28,7 +28,7 @@ jobs:
         run: npm ci
 
       - name: Run Unit Tests with Coverage
-        run: npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
+        run: npx ng test --watch=false --coverage --coverage-reporters=lcovonly
 
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v4
